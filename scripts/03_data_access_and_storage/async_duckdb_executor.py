@@ -257,15 +257,19 @@ class AsyncDuckDBExecutor:
 
     @staticmethod
     def _read_parquet(parquet_path: str, where: Optional[str]) -> pd.DataFrame:
+        clean_path = str(Path(parquet_path).resolve()).replace("\\", "/")
         with connection_manager.acquire() as conn:
             if where:
-                sql = (
-                    f"SELECT * FROM read_parquet('{parquet_path}') "
-                    f"WHERE {where}"
-                )
+                # Disallow subqueries, file reads, or command chaining in WHERE clauses
+                disallowed = ["read_", "glob", "union", ";", "--", "/*", "*/", "attach", "copy", "export", "pragma", "import"]
+                where_lower = where.lower()
+                if any(bad in where_lower for bad in disallowed):
+                    raise ValueError(f"Disallowed token in WHERE filter: {where}")
+                sql = "SELECT * FROM read_parquet(?) WHERE " + where
+                return conn.execute(sql, [clean_path]).fetchdf()
             else:
-                sql = f"SELECT * FROM read_parquet('{parquet_path}')"
-            return conn.execute(sql).fetchdf()
+                sql = "SELECT * FROM read_parquet(?)"
+                return conn.execute(sql, [clean_path]).fetchdf()
 
 
 # ---------------------------------------------------------------------------
