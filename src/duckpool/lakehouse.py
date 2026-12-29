@@ -15,7 +15,11 @@ from typing import List, Dict, Any, Optional
 import pyarrow as pa
 import pyarrow.parquet as pq
 import duckdb
-import lance
+
+try:
+    import lance  # type: ignore[import-not-found]
+except ImportError:
+    lance = None  # Optional: install duckpool[vector] for Lance vector storage
 
 class LocalDisaggregatedLakehouse:
     def __init__(self, root_dir: str = "data/sovereign_lakehouse"):
@@ -59,6 +63,11 @@ class LocalDisaggregatedLakehouse:
 
     def write_vector_embeddings(self, table_name: str, arrow_table: pa.Table) -> str:
         """Persists high-dimensional feature embeddings directly into Lance format."""
+        if lance is None:
+            raise ImportError(
+                "Optional dependency 'pylance' is required for vector storage. "
+                "Install with: pip install 'duckpool[vector]'"
+            )
         dataset_path = self.lance_vector_dir / table_name
         if dataset_path.exists():
             lance.write_dataset(arrow_table, dataset_path, mode="append")

@@ -15,23 +15,36 @@ import json
 import time
 import hmac
 import hashlib
+import secrets
 from pathlib import Path
 from typing import Dict, Any, List, Optional, Tuple
 
-BASE_DIR = Path(__file__).resolve().parent.parent.parent
-DATA_DIR = BASE_DIR / "data"
-CHAIN_FILE = DATA_DIR / "merkle_provenance.chain"
+DEFAULT_CHAIN_FILE = Path.cwd() / "data" / "merkle_provenance.chain"
 
-# Default cryptographic secret (can be overridden by environment)
-SECRET_SALT = os.environ.get("APEX_MERKLE_KEY", "NEPSE_SOVEREIGN_MERKLE_SECRET_SALT_2026").encode("utf-8")
+# Ephemeral per-process fallback when no env key is configured (override via DUCKPOOL_MERKLE_KEY)
+_DEFAULT_SECRET_KEY = (
+    os.environ.get("DUCKPOOL_MERKLE_KEY")
+    or os.environ.get("APEX_MERKLE_KEY")
+    or secrets.token_hex(32)
+).encode("utf-8")
 GENESIS_HASH = "0000000000000000000000000000000000000000000000000000000000000000"
 
 
 class MerkleProvenanceChain:
     """Manages an append-only verifiable cryptographic provenance chain."""
 
-    def __init__(self, chain_path: Optional[Path] = None):
-        self.chain_path = chain_path or CHAIN_FILE
+    def __init__(
+        self,
+        chain_path: Optional[Path] = None,
+        secret_key: Optional[bytes | str] = None,
+    ):
+        self.chain_path = Path(chain_path) if chain_path is not None else DEFAULT_CHAIN_FILE
+        if secret_key is None:
+            self._secret_key = _DEFAULT_SECRET_KEY
+        elif isinstance(secret_key, str):
+            self._secret_key = secret_key.encode("utf-8")
+        else:
+            self._secret_key = secret_key
         self.chain_path.parent.mkdir(parents=True, exist_ok=True)
         self.entries: List[Dict[str, Any]] = []
         self._load_chain()
@@ -67,7 +80,7 @@ class MerkleProvenanceChain:
 
         # Compute HMAC-SHA256: H_t = HMAC(K, prev_hash || seq || payload_hash || ts)
         message = f"{prev_hash}|{seq}|{payload_hash}|{ts:.6f}".encode("utf-8")
-        merkle_hash = hmac.new(SECRET_SALT, message, hashlib.sha256).hexdigest()
+        merkle_hash = hmac.new(self._secret_key, message, hashlib.sha256).hexdigest()
 
         entry = {
             "seq": seq,
@@ -106,7 +119,7 @@ class MerkleProvenanceChain:
             ts = entry["timestamp"]
             payload_hash = entry["payload_hash"]
             message = f"{prev_hash}|{entry['seq']}|{payload_hash}|{ts:.6f}".encode("utf-8")
-            expected_hash = hmac.new(SECRET_SALT, message, hashlib.sha256).hexdigest()
+            expected_hash = hmac.new(self._secret_key, message, hashlib.sha256).hexdigest()
 
             if entry["merkle_hash"] != expected_hash:
                 return False, idx, f"Tampered hash at seq {entry['seq']}"

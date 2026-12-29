@@ -38,9 +38,9 @@ logger = logging.getLogger(__name__)
 # bypassed (it imports optional sub-modules not present in all environments).
 
 def _load_connection_manager():
-    """Return the connection_manager singleton from duckdb_connection_manager."""
+    """Return the connection_manager singleton from duckpool.pool."""
     try:
-        from .duckdb_connection_manager import connection_manager as _cm
+        from .pool import connection_manager as _cm
         return _cm
     except ImportError:
         pass
@@ -49,7 +49,7 @@ def _load_connection_manager():
     _here = Path(__file__).resolve().parent
     _spec = importlib.util.spec_from_file_location(
         "_dcm_direct",
-        _here / "duckdb_connection_manager.py",
+        _here / "pool.py",
     )
     _mod = importlib.util.module_from_spec(_spec)  # type: ignore[arg-type]
     _spec.loader.exec_module(_mod)  # type: ignore[union-attr]
