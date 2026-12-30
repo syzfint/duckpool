@@ -1,0 +1,59 @@
+{
+  "rows_per_query": 50000,
+  "sweep": [
+    {
+      "concurrency": 4,
+      "naive_ms": 198.8,
+      "pooled_ms": 141.0,
+      "speedup": 1.41,
+      "max_pool": 8,
+      "active_after": 0,
+      "completed": 4
+    },
+    {
+      "concurrency": 8,
+      "naive_ms": 394.0,
+      "pooled_ms": 146.5,
+      "speedup": 2.69,
+      "max_pool": 8,
+      "active_after": 0,
+      "completed": 8
+    },
+    {
+      "concurrency": 16,
+      "naive_ms": 702.8,
+      "pooled_ms": 166.3,
+      "speedup": 4.23,
+      "max_pool": 8,
+      "active_after": 0,
+      "completed": 16
+    },
+    {
+      "concurrency": 24,
+      "naive_ms": 1090.0,
+      "pooled_ms": 181.1,
+      "speedup": 6.02,
+      "max_pool": 8,
+      "active_after": 0,
+      "completed": 24
+    },
+    {
+      "concurrency": 32,
+      "naive_ms": 1419.3,
+      "pooled_ms": 182.7,
+      "speedup": 7.77,
+      "max_pool": 8,
+      "active_after": 0,
+      "completed": 32
+    }
+  ],
+  "atomic_stress": {
+    "concurrent_writes": 10,
+    "concurrent_reads_ok": 24,
+    "corrupt_reads": 0
+  },
+  "merkle_check": {
+    "verified": true,
+    "blocks": 5
+  }
+}
